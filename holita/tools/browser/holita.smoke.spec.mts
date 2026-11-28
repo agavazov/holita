@@ -2131,19 +2131,21 @@ test('staff provisions a shop, its merchant publishes a product and shoppers che
     await merchant.locator('#product-create-brand').click();
     await merchant.locator('#brand-name').fill('Inline Smoke Brand');
     await merchant.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(merchant.locator('#product-create-brand')).toBeFocused();
     await dismissSuccess(merchant, 'Brand saved.');
     const variantValues = merchant.locator('#product-variant-generation-values');
-    // Leave room for both options so selecting one does not scroll the drawer and close the list.
-    await variantValues.evaluate((element) => {
-      element.scrollIntoView({ block: 'center' });
-    });
     await variantValues.click();
+    const variantSearch = merchant.getByRole('searchbox', { name: 'Search option values' });
+    await expect(variantSearch).toBeFocused();
     for (const finish of ['Gloss', 'Satin']) {
-      await merchant
-        .getByRole('option', { name: `Surface finish: ${finish}`, exact: true })
-        .click();
+      await variantSearch.press('ArrowDown');
+      await variantSearch.press('Enter');
+      await expect(
+        merchant.getByRole('option', { name: `Surface finish: ${finish}`, exact: true }),
+      ).toHaveAttribute('aria-selected', 'true');
     }
-    await merchant.getByRole('heading', { name: 'Create product', exact: true }).click();
+    await variantSearch.press('Escape');
+    await expect(variantValues).toHaveAttribute('aria-expanded', 'false');
     await merchant.getByRole('button', { name: 'Generate combinations', exact: true }).click();
     for (const [index, label, price] of [
       [0, 'Gloss', '24.00'],
@@ -2827,7 +2829,8 @@ test('staff provisions a shop, its merchant publishes a product and shoppers che
       await merchant.locator('#payment-method-sort-order').fill(sortOrder);
       await merchant.locator('#payment-method-enabled').click();
       await merchant.getByRole('option', { name: 'Enabled', exact: true }).click();
-      return saveMethod('OperatorCreatePaymentMethod', 'createPaymentMethod');
+      await saveMethod('OperatorCreatePaymentMethod', 'createPaymentMethod');
+      await dismissSuccess(merchant, 'Payment method saved.');
     };
     await merchant.getByRole('link', { name: 'Payment methods', exact: true }).click();
     await createPayment(paymentLabel, paymentInstructions, '0');
